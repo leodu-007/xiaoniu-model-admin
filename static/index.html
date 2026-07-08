@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>小妞 · 模型管家</title>
+<style>
+:root {
+  --bg: #0d0d0d;
+  --card: #1a1a1a;
+  --card2: #222;
+  --border: #2a2a2a;
+  --text: #e8e8e8;
+  --text2: #888;
+  --accent: #7c5cfc;
+  --accent2: #5b3cd0;
+  --green: #34d399;
+  --red: #f87171;
+  --orange: #fb923c;
+  --radius: 12px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  padding: 16px;
+  min-height: 100vh;
+  padding-bottom: 100px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.header h1 {
+  font-size: 20px;
+  font-weight: 600;
+  background: linear-gradient(135deg, var(--accent), #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.header .badge {
+  background: var(--card2);
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  color: var(--text2);
+  border: 1px solid var(--border);
+}
+
+/* 当前模型卡片 */
+.current-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.current-card .label {
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.current-card .model-name {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.current-card .provider-name {
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.current-card .url-text {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 4px;
+  word-break: break-all;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text2);
+  margin: 20px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title .count {
+  background: var(--card2);
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+
+.provider-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.provider-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.provider-card:active {
+  transform: scale(0.98);
+}
+
+.provider-card.active {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, var(--card), #1a1430);
+}
+
+.provider-card.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent);
+}
+
+.provider-card .top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.provider-card .pname {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.provider-card .pstatus {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.provider-card .pstatus.active-badge {
+  background: rgba(124, 92, 252, 0.2);
+  color: var(--accent);
+}
+
+.provider-card .pstatus.has-key {
+  background: rgba(52, 211, 153, 0.15);
+  color: var(--green);
+}
+
+.provider-card .pstatus.no-key {
+  background: rgba(248, 113, 113, 0.15);
+  color: var(--red);
+}
+
+.provider-card .purl {
+  font-size: 11px;
+  color: var(--text2);
+  margin-bottom: 4px;
+  word-break: break-all;
+}
+
+.provider-card .pkey {
+  font-size: 11px;
+  color: var(--text2);
+  font-family: monospace;
+}
+
+/* 编辑弹窗 */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+
+.modal-overlay.show {
+  display: flex;
+}
+
+.modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  width: 100%;
+  max-width: 400px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 4px;
+}
+
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.form-group input:focus, .form-group select:focus {
+  border-color: var(--accent);
+}
+
+.form-group input::placeholder {
+  color: #555;
+}
+
+/* ===== 自定义下拉框（修复移动端兼容性） ===== */
+.model-select-wrapper {
+  position: relative;
+}
+
+.model-select-wrapper input {
+  padding-right: 40px;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.model-select-wrapper .dropdown-arrow {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text2);
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.2s;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.model-select-wrapper .dropdown-arrow:active {
+  background: rgba(124, 92, 252, 0.2);
+  color: var(--accent);
+}
+
+.model-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 50;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+
+.model-dropdown.show {
+  display: block;
+}
+
+.model-dropdown .dropdown-item {
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s;
+  border-bottom: 1px solid var(--border);
+}
+
+.model-dropdown .dropdown-item:last-child {
+  border-bottom: none;
+}
+
+.model-dropdown .dropdown-item:active {
+  background: rgba(124, 92, 252, 0.15);
+}
+
+.model-dropdown .dropdown-item.active-item {
+  color: var(--accent);
+  background: rgba(124, 92, 252, 0.1);
+}
+
+.model-dropdown .dropdown-item .item-label {
+  font-size: 11px;
+  color: var(--text2);
+  margin-left: 6px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.btn {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--accent2);
+}
+
+.btn-secondary {
+  background: var(--card2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-danger {
+  background: rgba(248, 113, 113, 0.15);
+  color: var(--red);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-size: 14px;
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 200;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* 自定义提供商区域 */
+.custom-section {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.custom-add-btn {
+  background: var(--card2);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 13px;
+}
+
+.custom-add-btn:active {
+  background: var(--card);
+}
+
+/* Loading */
+.loading {
+  text-align: center;
+  padding: 40px;
+  color: var(--text2);
+  font-size: 14px;
+}
+
+.loading::after {
+  content: '';
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin-left: 8px;
+  border: 2px solid var(--border);
+  border-top: 2px solid var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🤖 模型管家</h1>
+  <span class="badge">v1.0</span>
+</div>
+
+<!-- 当前模型 -->
+<div class="current-card" id="currentCard">
+  <div class="label">当前模型</div>
+  <div class="model-name" id="currentModel">-</div>
+  <div class="provider-name" id="currentProvider">-</div>
+  <div class="url-text" id="currentUrl">-</div>
+</div>
+
+<!-- 提供商列表 -->
+<div class="section-title">
+  📡 提供商 <span class="count" id="providerCount">0</span>
+</div>
+
+<div class="provider-list" id="providerList">
+  <div class="loading">加载中</div>
+</div>
+
+<!-- 自定义提供商 -->
+<div class="custom-section">
+  <div class="section-title">🔧 自定义提供商</div>
+  <div class="custom-add-btn" onclick="openCustomModal()">+ 添加自定义提供商</div>
+</div>
+
+<!-- 编辑弹窗 -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h2 id="modalTitle">编辑提供商</h2>
+    <div class="form-group">
+      <label>提供商</label>
+      <input type="text" id="inputProvider" disabled>
+    </div>
+    <div class="form-group">
+      <label>模型名称 <span style="color:var(--text2);font-weight:400">（可选）</span></label>
+      <div class="model-select-wrapper">
+        <input type="text" id="inputModel" placeholder="选择或输入模型名称" autocomplete="off" readonly onfocus="this.select()" onclick="toggleDropdown()">
+        <div class="dropdown-arrow" id="dropdownArrow" onclick="toggleDropdown()">▼</div>
+        <div class="model-dropdown" id="modelDropdown"></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>API 地址 (Base URL)</label>
+      <input type="text" id="inputUrl" placeholder="https://api.example.com/v1">
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <input type="password" id="inputApiKey" placeholder="sk-...">
+      <small style="color:var(--text2);font-size:11px;margin-top:4px;display:block">留空则不修改</small>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="applyConfig()">应用</button>
+    </div>
+  </div>
+</div>
+
+<!-- 自定义提供商弹窗 -->
+<div class="modal-overlay" id="customModal">
+  <div class="modal">
+    <h2 id="customModalTitle">添加自定义提供商</h2>
+    <div class="form-group">
+      <label>名称</label>
+      <input type="text" id="inputCustomName" placeholder="如: my-llm">
+    </div>
+    <div class="form-group">
+      <label>API 地址 (Base URL)</label>
+      <input type="text" id="inputCustomUrl" placeholder="https://api.example.com/v1">
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <input type="password" id="inputCustomApiKey" placeholder="sk-...">
+    </div>
+    <div class="form-group">
+      <label>模型名称</label>
+      <input type="text" id="inputCustomModel" placeholder="例: my-model-v1">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="closeCustomModal()">取消</button>
+      <button class="btn btn-danger" id="deleteCustomBtn" style="display:none;" onclick="deleteCustomProvider()">删除</button>
+      <button class="btn btn-primary" onclick="saveCustomProvider()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+let providers = [];
+let currentConfig = {};
+let editingProvider = null;
+let modelsMap = {};
+
+// ======== 加载数据 ========
+async function loadData() {
+  try {
+    const [configRes, providersRes, modelsRes] = await Promise.all([
+      fetch('/model-admin/api/config'),
+      fetch('/model-admin/api/providers'),
+      fetch('/model-admin/api/models')
+    ]);
+    
+    const configData = await configRes.json();
+    const providersData = await providersRes.json();
+    const modelsData = await modelsRes.json();
+    
+    currentConfig = configData.current;
+    providers = providersData.providers;
+    modelsMap = modelsData.models;
+    
+    updateCurrentCard();
+    updateProviderList();
+  } catch (e) {
+    showToast('加载失败: ' + e.message);
+  }
+}
+
+// ======== 更新当前模型卡片 ========
+function updateCurrentCard() {
+  document.getElementById('currentModel').textContent = currentConfig.model || '-';
+  
+  const provider = providers.find(p => p.is_active);
+  document.getElementById('currentProvider').textContent = provider ? provider.name : (currentConfig.provider || '-');
+  document.getElementById('currentUrl').textContent = currentConfig.base_url || '-';
+}
+
+// ======== 更新提供商列表 ========
+function updateProviderList() {
+  const list = document.getElementById('providerList');
+  const count = document.getElementById('providerCount');
+  
+  const sorted = [...providers].sort((a, b) => {
+    if (a.is_active) return -1;
+    if (b.is_active) return 1;
+    if (a.has_key && !b.has_key) return -1;
+    if (!a.has_key && b.has_key) return 1;
+    return a.name.localeCompare(b.name);
+  });
+  
+  count.textContent = providers.length;
+  
+  list.innerHTML = sorted.map(p => {
+    const statusClass = p.is_active ? 'active-badge' : (p.has_key ? 'has-key' : 'no-key');
+    const statusText = p.is_active ? '当前' : (p.has_key ? '✓ 已配置' : '✗ 未配置');
+    
+    return `
+      <div class="provider-card ${p.is_active ? 'active' : ''}" onclick="editProvider('${p.id}')">
+        <div class="top-row">
+          <span class="pname">${p.name}</span>
+          <span class="pstatus ${statusClass}">${statusText}</span>
+        </div>
+        <div class="purl">${p.base_url || '未设置'}</div>
+        <div class="pkey">${p.api_key || '无 API Key'}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ======== 自定义下拉框（修复移动端兼容性） ========
+function toggleDropdown() {
+  const dropdown = document.getElementById('modelDropdown');
+  if (dropdown.classList.contains('show')) {
+    closeDropdown();
+  } else {
+    openDropdown();
+  }
+}
+
+function openDropdown() {
+  const dropdown = document.getElementById('modelDropdown');
+  dropdown.classList.add('show');
+}
+
+function closeDropdown() {
+  const dropdown = document.getElementById('modelDropdown');
+  dropdown.classList.remove('show');
+}
+
+function selectModel(modelName) {
+  document.getElementById('inputModel').value = modelName;
+  closeDropdown();
+}
+
+function renderDropdown(presets, currentModel) {
+  const dropdown = document.getElementById('modelDropdown');
+  if (!presets || presets.length === 0) {
+    dropdown.innerHTML = '<div class="dropdown-item" style="color:var(--text2)">暂无推荐模型</div>';
+    return;
+  }
+  dropdown.innerHTML = presets.map(m => {
+    const isActive = m === currentModel;
+    return `<div class="dropdown-item ${isActive ? 'active-item' : ''}" onclick="selectModel('${m.replace(/'/g, "\\'")}')">${m}${isActive ? '<span class="item-label">✓ 当前</span>' : ''}</div>`;
+  }).join('');
+}
+
+// 点击外部关闭下拉框
+document.addEventListener('click', function(e) {
+  const wrapper = document.querySelector('.model-select-wrapper');
+  const dropdown = document.getElementById('modelDropdown');
+  if (wrapper && !wrapper.contains(e.target) && dropdown) {
+    dropdown.classList.remove('show');
+  }
+});
+
+// ======== 编辑提供商 ========
+function editProvider(providerId) {
+  const provider = providers.find(p => p.id === providerId);
+  if (!provider) return;
+  
+  editingProvider = provider;
+  
+  document.getElementById('modalTitle').textContent = '编辑 - ' + provider.name;
+  document.getElementById('inputProvider').value = provider.id;
+  const currentModel = provider.id === currentConfig.provider ? currentConfig.model : provider.default_model;
+  document.getElementById('inputModel').value = currentModel || '';
+  document.getElementById('inputUrl').value = provider.base_url || '';
+  document.getElementById('inputApiKey').value = '';
+  document.getElementById('inputApiKey').placeholder = provider.api_key ? '已设置 ' + provider.api_key : '输入 API Key...';
+  
+  // 填充模型推荐列表
+  const presets = modelsMap[provider.id] || [];
+  if (currentModel && !presets.includes(currentModel)) {
+    presets.unshift(currentModel);
+  }
+  renderDropdown(presets, currentModel);
+  
+  document.getElementById('editModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.remove('show');
+  closeDropdown();
+  editingProvider = null;
+}
+
+// ======== 应用配置 ========
+async function applyConfig() {
+  const provider = document.getElementById('inputProvider').value;
+  let model = document.getElementById('inputModel').value.trim();
+  const baseUrl = document.getElementById('inputUrl').value.trim();
+  const apiKey = document.getElementById('inputApiKey').value.trim();
+  
+  if (!model) {
+    model = currentConfig.model;
+  }
+  
+  try {
+    const res = await fetch('/model-admin/api/config', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        provider: provider,
+        model: model,
+        base_url: baseUrl,
+        api_key: apiKey || undefined
+      })
+    });
+    
+    const data = await res.json();
+    if (data.success) {
+      showToast('✅ ' + data.message + '（重启 Hermes 生效）');
+      closeModal();
+      await loadData();
+    } else {
+      showToast('❌ ' + (data.error || '配置失败'));
+    }
+  } catch (e) {
+    showToast('❌ ' + e.message);
+  }
+}
+
+// ======== 自定义提供商 ========
+let editingCustom = null;
+
+function openCustomModal(target) {
+  editingCustom = target || null;
+  
+  if (target) {
+    document.getElementById('customModalTitle').textContent = '编辑自定义提供商';
+    document.getElementById('inputCustomName').value = target.name;
+    document.getElementById('inputCustomName').disabled = true;
+    document.getElementById('inputCustomUrl').value = target.base_url || '';
+    document.getElementById('inputCustomApiKey').value = '';
+    document.getElementById('inputCustomApiKey').placeholder = target.api_key ? '已设置 ' + target.api_key : '输入 API Key...';
+    document.getElementById('inputCustomModel').value = '';
+    document.getElementById('deleteCustomBtn').style.display = 'block';
+  } else {
+    document.getElementById('customModalTitle').textContent = '添加自定义提供商';
+    document.getElementById('inputCustomName').value = '';
+    document.getElementById('inputCustomName').disabled = false;
+    document.getElementById('inputCustomUrl').value = '';
+    document.getElementById('inputCustomApiKey').value = '';
+    document.getElementById('inputCustomApiKey').placeholder = '输入 API Key...';
+    document.getElementById('inputCustomModel').value = '';
+    document.getElementById('deleteCustomBtn').style.display = 'none';
+  }
+  
+  document.getElementById('customModal').classList.add('show');
+}
+
+function closeCustomModal() {
+  document.getElementById('customModal').classList.remove('show');
+  editingCustom = null;
+}
+
+async function saveCustomProvider() {
+  const name = document.getElementById('inputCustomName').value.trim();
+  const baseUrl = document.getElementById('inputCustomUrl').value.trim();
+  const apiKey = document.getElementById('inputCustomApiKey').value.trim();
+  const model = document.getElementById('inputCustomModel').value.trim();
+  
+  if (!name || !baseUrl) {
+    showToast('名称和 API 地址不能为空');
+    return;
+  }
+  
+  try {
+    const res = await fetch('/model-admin/api/custom-providers', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name, base_url: baseUrl, api_key: apiKey || undefined})
+    });
+    
+    const data = await res.json();
+    if (data.success) {
+      showToast('✅ ' + data.message);
+      closeCustomModal();
+      await loadData();
+      
+      if (model) {
+        setTimeout(async () => {
+          const res2 = await fetch('/model-admin/api/config', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+              provider: 'custom:' + name,
+              model: model,
+              base_url: baseUrl,
+              api_key: apiKey || undefined
+            })
+          });
+          const data2 = await res2.json();
+          if (data2.success) {
+            showToast('✅ 已切换到 ' + name + '/' + model);
+            await loadData();
+          }
+        }, 500);
+      }
+    } else {
+      showToast('❌ ' + (data.error || '保存失败'));
+    }
+  } catch (e) {
+    showToast('❌ ' + e.message);
+  }
+}
+
+async function deleteCustomProvider() {
+  if (!editingCustom) return;
+  if (!confirm('确定删除自定义提供商 "' + editingCustom.name + '" 吗？')) return;
+  
+  try {
+    const res = await fetch('/model-admin/api/custom-providers/' + editingCustom.name, {
+      method: 'DELETE'
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast('🗑️ ' + data.message);
+      closeCustomModal();
+      await loadData();
+    }
+  } catch (e) {
+    showToast('❌ ' + e.message);
+  }
+}
+
+// ======== Toast ========
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ======== 初始化 ========
+loadData();
+</script>
+</body>
+</html>
